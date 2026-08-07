@@ -5,8 +5,19 @@ import 'sidebar.dart';
 import 'top_bar.dart';
 import 'workspace.dart';
 
-class ShellScreen extends StatelessWidget {
+class ShellScreen extends StatefulWidget {
   const ShellScreen({super.key});
+
+  @override
+  State<ShellScreen> createState() => _ShellScreenState();
+}
+
+class _ShellScreenState extends State<ShellScreen> {
+  SidebarItem _selectedItem = SidebarItem.home;
+
+  bool get _showsBottomConsole =>
+      _selectedItem == SidebarItem.home ||
+      _selectedItem == SidebarItem.workspace;
 
   @override
   Widget build(BuildContext context) {
@@ -14,13 +25,20 @@ class ShellScreen extends StatelessWidget {
       backgroundColor: const Color(0xFF111111),
       body: Row(
         children: [
-          const Sidebar(),
+          Sidebar(
+            selectedItem: _selectedItem,
+            onItemSelected: (item) {
+              setState(() {
+                _selectedItem = item;
+              });
+            },
+          ),
           Expanded(
             child: Column(
               children: [
                 const TopBar(),
-                const Expanded(child: Workspace()),
-                const BottomConsole(),
+                Expanded(child: Workspace(title: _selectedItem.label)),
+                if (_showsBottomConsole) const BottomConsole(),
               ],
             ),
           ),
