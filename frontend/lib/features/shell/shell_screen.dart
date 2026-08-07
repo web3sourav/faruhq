@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../home/home_dashboard.dart';
+import '../workspace/workspace_dashboard.dart';
 import 'bottom_console.dart';
 import 'sidebar.dart';
 import 'top_bar.dart';
@@ -32,6 +33,10 @@ class _ShellScreenState extends State<ShellScreen> {
         onOpenWorkspace: () => _selectItem(SidebarItem.workspace),
         onViewProjects: () => _selectItem(SidebarItem.projects),
       );
+    }
+
+    if (_selectedItem == SidebarItem.workspace) {
+      return const WorkspaceDashboard();
     }
 
     return Workspace(title: _selectedItem.label);
