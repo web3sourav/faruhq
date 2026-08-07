@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../home/home_dashboard.dart';
 import '../projects/projects_dashboard.dart';
+import '../settings/settings_dashboard.dart';
 import '../workspace/workspace_dashboard.dart';
 import 'bottom_console.dart';
 import 'sidebar.dart';
 import 'top_bar.dart';
-import 'workspace.dart';
 
 class ShellScreen extends StatefulWidget {
   const ShellScreen({super.key});
@@ -17,6 +17,7 @@ class ShellScreen extends StatefulWidget {
 
 class _ShellScreenState extends State<ShellScreen> {
   SidebarItem _selectedItem = SidebarItem.home;
+  String _managerName = 'Faru';
 
   bool get _showsBottomConsole =>
       _selectedItem == SidebarItem.home ||
@@ -28,17 +29,27 @@ class _ShellScreenState extends State<ShellScreen> {
     });
   }
 
+  void _updateManagerName(String name) {
+    setState(() {
+      _managerName = name;
+    });
+  }
+
   Widget _buildContent() {
     return IndexedStack(
       index: _selectedItem.index,
       children: [
         HomeDashboard(
+          managerName: _managerName,
           onOpenWorkspace: () => _selectItem(SidebarItem.workspace),
           onViewProjects: () => _selectItem(SidebarItem.projects),
         ),
-        const WorkspaceDashboard(),
+        WorkspaceDashboard(managerName: _managerName),
         const ProjectsDashboard(),
-        const Workspace(title: 'Settings'),
+        SettingsDashboard(
+          managerName: _managerName,
+          onManagerNameChanged: _updateManagerName,
+        ),
       ],
     );
   }
@@ -58,7 +69,8 @@ class _ShellScreenState extends State<ShellScreen> {
               children: [
                 const TopBar(),
                 Expanded(child: _buildContent()),
-                if (_showsBottomConsole) const BottomConsole(),
+                if (_showsBottomConsole)
+                  BottomConsole(managerName: _managerName),
               ],
             ),
           ),

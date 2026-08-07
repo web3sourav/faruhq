@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 class HomeDashboard extends StatelessWidget {
   const HomeDashboard({
+    required this.managerName,
     required this.onOpenWorkspace,
     required this.onViewProjects,
     super.key,
   });
 
+  final String managerName;
   final VoidCallback onOpenWorkspace;
   final VoidCallback onViewProjects;
 
@@ -37,19 +39,23 @@ class HomeDashboard extends StatelessWidget {
               style: TextStyle(color: Colors.white70),
             ),
             const SizedBox(height: 20),
-            const Row(
+            Row(
               children: [
-                Expanded(child: _StatusCard(label: 'Manager', value: 'Faru')),
-                SizedBox(width: 12),
                 Expanded(
+                  child: _StatusCard(label: 'Manager', value: managerName),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
                   child: _StatusCard(label: 'Active Agents', value: '0'),
                 ),
-                SizedBox(width: 12),
-                Expanded(
+                const SizedBox(width: 12),
+                const Expanded(
                   child: _StatusCard(label: 'Running Tasks', value: '0'),
                 ),
-                SizedBox(width: 12),
-                Expanded(child: _StatusCard(label: 'System', value: 'Local')),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: _StatusCard(label: 'System', value: 'Local'),
+                ),
               ],
             ),
             const SizedBox(height: 24),

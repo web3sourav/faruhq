@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 class BottomConsole extends StatefulWidget {
-  const BottomConsole({super.key});
+  const BottomConsole({required this.managerName, super.key});
+
+  final String managerName;
 
   @override
   State<BottomConsole> createState() => _BottomConsoleState();
@@ -45,9 +47,9 @@ class _BottomConsoleState extends State<BottomConsole> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text(
-                      'Faru: Ready.',
-                      style: TextStyle(color: Colors.greenAccent),
+                    Text(
+                      '${widget.managerName}: Ready.',
+                      style: const TextStyle(color: Colors.greenAccent),
                     ),
                     if (_latestMessage != null) ...[
                       const SizedBox(height: 6),
@@ -66,9 +68,9 @@ class _BottomConsoleState extends State<BottomConsole> {
                 child: TextField(
                   controller: _controller,
                   onSubmitted: (_) => _submitMessage(),
-                  decoration: const InputDecoration(
-                    hintText: 'Message Faru',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    hintText: 'Message ${widget.managerName}',
+                    border: const OutlineInputBorder(),
                     isDense: true,
                   ),
                 ),

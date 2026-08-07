@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 class WorkspaceDashboard extends StatelessWidget {
-  const WorkspaceDashboard({super.key});
+  const WorkspaceDashboard({required this.managerName, super.key});
+
+  final String managerName;
 
   static const _agentNames = [
     'Research Agent',
@@ -29,7 +31,7 @@ class WorkspaceDashboard extends StatelessWidget {
               style: TextStyle(color: Colors.white70),
             ),
             const SizedBox(height: 20),
-            const _OfficePanel(),
+            _OfficePanel(managerName: managerName),
             const SizedBox(height: 24),
             const Text(
               'Agent Slots',
@@ -85,7 +87,7 @@ class WorkspaceDashboard extends StatelessWidget {
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 10),
-            const _OfficeOverview(),
+            _OfficeOverview(managerName: managerName),
           ],
         ),
       ),
@@ -94,7 +96,9 @@ class WorkspaceDashboard extends StatelessWidget {
 }
 
 class _OfficePanel extends StatelessWidget {
-  const _OfficePanel();
+  const _OfficePanel({required this.managerName});
+
+  final String managerName;
 
   @override
   Widget build(BuildContext context) {
@@ -108,17 +112,17 @@ class _OfficePanel extends StatelessWidget {
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
-        children: const [
-          Icon(Icons.apartment, size: 38, color: Colors.greenAccent),
-          SizedBox(height: 14),
+        children: [
+          const Icon(Icons.apartment, size: 38, color: Colors.greenAccent),
+          const SizedBox(height: 14),
           Wrap(
             alignment: WrapAlignment.center,
             spacing: 24,
             runSpacing: 8,
             children: [
-              _OfficeDetail(label: 'CEO Office', value: 'Occupied'),
-              _OfficeDetail(label: 'Manager Office', value: 'Faru'),
-              _OfficeDetail(label: 'Status', value: 'Idle'),
+              const _OfficeDetail(label: 'CEO Office', value: 'Occupied'),
+              _OfficeDetail(label: 'Manager Office', value: managerName),
+              const _OfficeDetail(label: 'Status', value: 'Idle'),
             ],
           ),
         ],
@@ -223,7 +227,9 @@ class _ReservedRoom extends StatelessWidget {
 }
 
 class _OfficeOverview extends StatelessWidget {
-  const _OfficeOverview();
+  const _OfficeOverview({required this.managerName});
+
+  final String managerName;
 
   @override
   Widget build(BuildContext context) {
@@ -234,15 +240,15 @@ class _OfficeOverview extends StatelessWidget {
         color: const Color(0xFF1A1A1A),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: const Wrap(
+      child: Wrap(
         spacing: 32,
         runSpacing: 8,
         children: [
-          _OfficeDetail(label: 'Total Rooms', value: '8'),
-          _OfficeDetail(label: 'CEO Office', value: 'Occupied'),
-          _OfficeDetail(label: 'Manager Office', value: 'Faru'),
-          _OfficeDetail(label: 'Active Worker Agents', value: '0 / 6'),
-          _OfficeDetail(label: 'Available Worker Rooms', value: '6'),
+          const _OfficeDetail(label: 'Total Rooms', value: '8'),
+          const _OfficeDetail(label: 'CEO Office', value: 'Occupied'),
+          _OfficeDetail(label: 'Manager Office', value: managerName),
+          const _OfficeDetail(label: 'Active Worker Agents', value: '0 / 6'),
+          const _OfficeDetail(label: 'Available Worker Rooms', value: '6'),
         ],
       ),
     );
