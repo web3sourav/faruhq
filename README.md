@@ -5,4 +5,3 @@ A local AI headquarters where intelligent agents collaborate inside a living pix
 Status: Planning 🚧
 
 Created by FaruLabs
-
