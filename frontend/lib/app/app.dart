@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../features/home/home_screen.dart';
+import '../features/shell/shell_screen.dart';
 
 class FaruHQApp extends StatelessWidget {
   const FaruHQApp({super.key});
@@ -11,7 +11,7 @@ class FaruHQApp extends StatelessWidget {
       title: 'FaruHQ',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(),
-      home: const HomeScreen(),
+      home: const ShellScreen(),
     );
   }
 }
