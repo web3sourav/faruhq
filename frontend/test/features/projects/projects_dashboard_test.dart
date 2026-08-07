@@ -18,6 +18,7 @@ void main() {
           onCreateProject: ({required name, required description}) async {},
           onArchiveProject: (projectId) async {},
           onRestoreProject: (projectId) async {},
+          onDeleteProject: (projectId) async {},
         ),
       ),
     );
@@ -51,6 +52,7 @@ void main() {
             archivedProjectId = projectId;
           },
           onRestoreProject: (projectId) async {},
+          onDeleteProject: (projectId) async {},
         ),
       ),
     );
@@ -77,6 +79,7 @@ void main() {
           onRestoreProject: (projectId) async {
             restoredProjectId = projectId;
           },
+          onDeleteProject: (projectId) async {},
         ),
       ),
     );
@@ -114,6 +117,118 @@ void main() {
     expect(find.text('Archived Project'), findsOneWidget);
     expect(repository.savedProjects.single.status, ProjectStatus.active);
   });
+
+  testWidgets('active project has no Delete action', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProjectsDashboard(
+          projects: [_activeProject],
+          isLoading: false,
+          onCreateProject: ({required name, required description}) async {},
+          onArchiveProject: (projectId) async {},
+          onRestoreProject: (projectId) async {},
+          onDeleteProject: (projectId) async {},
+        ),
+      ),
+    );
+
+    expect(find.text('Delete'), findsNothing);
+  });
+
+  testWidgets('Delete confirmation Cancel makes no change', (
+    WidgetTester tester,
+  ) async {
+    String? deletedProjectId;
+    await _pumpArchivedDashboard(
+      tester,
+      onDeleteProject: (projectId) async {
+        deletedProjectId = projectId;
+      },
+    );
+
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Delete project permanently?'), findsOneWidget);
+    expect(find.text(_archivedProject.name), findsNWidgets(2));
+    expect(find.text('This action cannot be undone.'), findsOneWidget);
+    expect(
+      find.text('Once deleted, this project cannot be restored.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(deletedProjectId, isNull);
+  });
+
+  testWidgets('confirmation Delete triggers callback for selected project', (
+    WidgetTester tester,
+  ) async {
+    String? deletedProjectId;
+    await _pumpArchivedDashboard(
+      tester,
+      onDeleteProject: (projectId) async {
+        deletedProjectId = projectId;
+      },
+    );
+
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Delete').last);
+    await tester.pumpAndSettle();
+
+    expect(deletedProjectId, _archivedProject.id);
+  });
+
+  testWidgets('confirmed deletion updates counters and archived view', (
+    WidgetTester tester,
+  ) async {
+    final repository = _MemoryProjectRepository([_archivedProject]);
+    await tester.pumpWidget(
+      MaterialApp(home: ProjectsFeature(repository: repository)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Archived'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Delete').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Archived Project'), findsNothing);
+    expect(find.text('No projects yet'), findsOneWidget);
+    expect(_summaryValue(tester, 'projects-total-count'), '0');
+    expect(repository.savedProjects, isEmpty);
+  });
+}
+
+Future<void> _pumpArchivedDashboard(
+  WidgetTester tester, {
+  required DeleteProjectCallback onDeleteProject,
+}) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      home: ProjectsDashboard(
+        projects: [_archivedProject],
+        isLoading: false,
+        onCreateProject: ({required name, required description}) async {},
+        onArchiveProject: (projectId) async {},
+        onRestoreProject: (projectId) async {},
+        onDeleteProject: onDeleteProject,
+      ),
+    ),
+  );
+  await tester.tap(find.text('Archived'));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.text('Delete'));
+  await tester.pumpAndSettle();
 }
 
 String? _summaryValue(WidgetTester tester, String key) {

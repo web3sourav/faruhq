@@ -42,6 +42,7 @@ class _ProjectsFeatureState extends State<ProjectsFeature> {
           onCreateProject: _controller.createProject,
           onArchiveProject: _controller.archiveProject,
           onRestoreProject: _controller.restoreProject,
+          onDeleteProject: _controller.deleteProjectPermanently,
         );
       },
     );

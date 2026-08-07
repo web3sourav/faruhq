@@ -79,6 +79,27 @@ void main() {
 
     expect(projectsAfterRestart.single.status, ProjectStatus.active);
   });
+
+  test('deleted project stays removed after repository reload', () async {
+    final keyValueStore = _MemoryKeyValueStore();
+    final repository = LocalProjectRepository(keyValueStore: keyValueStore);
+    final retainedProject = Project(
+      id: 'retained-project',
+      name: 'Retained Project',
+      description: '',
+      status: ProjectStatus.archived,
+      createdAt: _createdAt,
+    );
+
+    await repository.saveProjects([project, retainedProject]);
+    await repository.saveProjects([retainedProject]);
+    final projectsAfterRestart = await LocalProjectRepository(
+      keyValueStore: keyValueStore,
+    ).loadProjects();
+
+    expect(projectsAfterRestart, hasLength(1));
+    expect(projectsAfterRestart.single.id, retainedProject.id);
+  });
 }
 
 final _createdAt = DateTime.utc(2026, 8, 8, 12);

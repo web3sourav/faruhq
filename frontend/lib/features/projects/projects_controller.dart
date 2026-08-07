@@ -57,6 +57,20 @@ class ProjectsController extends ChangeNotifier {
     );
   }
 
+  Future<void> deleteProjectPermanently(String projectId) async {
+    final projectIndex = _projects.indexWhere(
+      (project) => project.id == projectId,
+    );
+    if (projectIndex == -1 ||
+        _projects[projectIndex].status != ProjectStatus.archived) {
+      return;
+    }
+
+    _projects.removeAt(projectIndex);
+    await _repository.saveProjects(_projects);
+    notifyListeners();
+  }
+
   Future<void> _changeProjectStatus(
     String projectId, {
     required ProjectStatus from,

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import 'domain/project.dart';
+import 'project_delete_confirmation_dialog.dart';
 
 typedef CreateProjectCallback =
     Future<void> Function({required String name, required String description});
 typedef ArchiveProjectCallback = Future<void> Function(String projectId);
 typedef RestoreProjectCallback = Future<void> Function(String projectId);
+typedef DeleteProjectCallback = Future<void> Function(String projectId);
 
 enum _ProjectFilter { active, archived }
 
@@ -16,6 +18,7 @@ class ProjectsDashboard extends StatefulWidget {
     required this.onCreateProject,
     required this.onArchiveProject,
     required this.onRestoreProject,
+    required this.onDeleteProject,
     super.key,
   });
 
@@ -24,6 +27,7 @@ class ProjectsDashboard extends StatefulWidget {
   final CreateProjectCallback onCreateProject;
   final ArchiveProjectCallback onArchiveProject;
   final RestoreProjectCallback onRestoreProject;
+  final DeleteProjectCallback onDeleteProject;
 
   @override
   State<ProjectsDashboard> createState() => _ProjectsDashboardState();
@@ -134,6 +138,18 @@ class _ProjectsDashboardState extends State<ProjectsDashboard> {
                           : null,
                       onRestore: project.status == ProjectStatus.archived
                           ? () => widget.onRestoreProject(project.id)
+                          : null,
+                      onDelete: project.status == ProjectStatus.archived
+                          ? () async {
+                              final confirmed =
+                                  await showProjectDeleteConfirmation(
+                                    context,
+                                    project,
+                                  );
+                              if (confirmed) {
+                                await widget.onDeleteProject(project.id);
+                              }
+                            }
                           : null,
                     ),
                   ),
@@ -300,14 +316,21 @@ class _ProjectCard extends StatelessWidget {
     required this.project,
     required this.onArchive,
     required this.onRestore,
+    required this.onDelete,
   });
 
   final Project project;
   final VoidCallback? onArchive;
   final VoidCallback? onRestore;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
+    final actionButtonStyle = TextButton.styleFrom(
+      alignment: Alignment.centerLeft,
+      padding: const EdgeInsets.symmetric(vertical: 8),
+    );
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -342,34 +365,49 @@ class _ProjectCard extends StatelessWidget {
               ],
             ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                switch (project.status) {
-                  ProjectStatus.active => 'Active',
-                  ProjectStatus.completed => 'Completed',
-                  ProjectStatus.archived => 'Archived',
-                },
-                style: TextStyle(
-                  color: project.status == ProjectStatus.active
-                      ? Colors.greenAccent
-                      : Colors.white54,
+          SizedBox(
+            width: 112,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  switch (project.status) {
+                    ProjectStatus.active => 'Active',
+                    ProjectStatus.completed => 'Completed',
+                    ProjectStatus.archived => 'Archived',
+                  },
+                  style: TextStyle(
+                    color: project.status == ProjectStatus.active
+                        ? Colors.greenAccent
+                        : Colors.white54,
+                  ),
                 ),
-              ),
-              if (onArchive != null)
-                TextButton.icon(
-                  onPressed: onArchive,
-                  icon: const Icon(Icons.archive_outlined),
-                  label: const Text('Archive'),
-                ),
-              if (onRestore != null)
-                TextButton.icon(
-                  onPressed: onRestore,
-                  icon: const Icon(Icons.restore),
-                  label: const Text('Restore'),
-                ),
-            ],
+                const SizedBox(height: 8),
+                if (onArchive != null)
+                  TextButton.icon(
+                    style: actionButtonStyle,
+                    onPressed: onArchive,
+                    icon: const Icon(Icons.archive_outlined),
+                    label: const Text('Archive'),
+                  ),
+                if (onRestore != null)
+                  TextButton.icon(
+                    style: actionButtonStyle,
+                    onPressed: onRestore,
+                    icon: const Icon(Icons.restore),
+                    label: const Text('Restore'),
+                  ),
+                if (onRestore != null && onDelete != null)
+                  const SizedBox(height: 4),
+                if (onDelete != null)
+                  TextButton.icon(
+                    style: actionButtonStyle,
+                    onPressed: onDelete,
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('Delete'),
+                  ),
+              ],
+            ),
           ),
         ],
       ),
