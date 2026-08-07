@@ -41,6 +41,7 @@ class _ProjectsFeatureState extends State<ProjectsFeature> {
           isLoading: _controller.isLoading,
           onCreateProject: _controller.createProject,
           onArchiveProject: _controller.archiveProject,
+          onRestoreProject: _controller.restoreProject,
         );
       },
     );

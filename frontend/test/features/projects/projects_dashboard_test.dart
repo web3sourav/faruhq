@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:frontend/features/projects/domain/project.dart';
+import 'package:frontend/features/projects/domain/project_repository.dart';
 import 'package:frontend/features/projects/projects_dashboard.dart';
+import 'package:frontend/features/projects/projects_feature.dart';
 
 void main() {
   testWidgets('filters active and archived projects and keeps counters', (
@@ -15,6 +17,7 @@ void main() {
           isLoading: false,
           onCreateProject: ({required name, required description}) async {},
           onArchiveProject: (projectId) async {},
+          onRestoreProject: (projectId) async {},
         ),
       ),
     );
@@ -47,6 +50,7 @@ void main() {
           onArchiveProject: (projectId) async {
             archivedProjectId = projectId;
           },
+          onRestoreProject: (projectId) async {},
         ),
       ),
     );
@@ -57,6 +61,58 @@ void main() {
     await tester.pump();
 
     expect(archivedProjectId, _activeProject.id);
+  });
+
+  testWidgets('archived project Restore action triggers its callback', (
+    WidgetTester tester,
+  ) async {
+    String? restoredProjectId;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProjectsDashboard(
+          projects: [_archivedProject],
+          isLoading: false,
+          onCreateProject: ({required name, required description}) async {},
+          onArchiveProject: (projectId) async {},
+          onRestoreProject: (projectId) async {
+            restoredProjectId = projectId;
+          },
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Archived'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Restore'));
+    await tester.pump();
+    await tester.tap(find.text('Restore'));
+    await tester.pump();
+
+    expect(restoredProjectId, _archivedProject.id);
+  });
+
+  testWidgets('restoring updates filters and summary counters', (
+    WidgetTester tester,
+  ) async {
+    final repository = _MemoryProjectRepository([_archivedProject]);
+    await tester.pumpWidget(
+      MaterialApp(home: ProjectsFeature(repository: repository)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Archived'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Restore'));
+    await tester.pump();
+
+    await tester.tap(find.text('Restore'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Archived Project'), findsNothing);
+    expect(_summaryValue(tester, 'projects-active-count'), '1');
+    await tester.tap(find.text('Active').last);
+    await tester.pump();
+    expect(find.text('Archived Project'), findsOneWidget);
+    expect(repository.savedProjects.single.status, ProjectStatus.active);
   });
 }
 
@@ -87,3 +143,18 @@ final _completedProject = Project(
   status: ProjectStatus.completed,
   createdAt: DateTime.utc(2026, 8, 6),
 );
+
+class _MemoryProjectRepository extends ProjectRepository {
+  _MemoryProjectRepository(List<Project> projects) : _projects = projects;
+
+  final List<Project> _projects;
+  List<Project> savedProjects = [];
+
+  @override
+  Future<List<Project>> loadProjects() async => List.of(_projects);
+
+  @override
+  Future<void> saveProjects(List<Project> projects) async {
+    savedProjects = List.of(projects);
+  }
+}

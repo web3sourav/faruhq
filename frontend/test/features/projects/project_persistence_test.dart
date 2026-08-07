@@ -62,6 +62,23 @@ void main() {
 
     expect(restoredProjects.single.status, ProjectStatus.archived);
   });
+
+  test('LocalProjectRepository persists a restored active status', () async {
+    final keyValueStore = _MemoryKeyValueStore();
+    final repository = LocalProjectRepository(keyValueStore: keyValueStore);
+    final restoredProject = Project(
+      id: project.id,
+      name: project.name,
+      description: project.description,
+      status: ProjectStatus.active,
+      createdAt: project.createdAt,
+    );
+
+    await repository.saveProjects([restoredProject]);
+    final projectsAfterRestart = await repository.loadProjects();
+
+    expect(projectsAfterRestart.single.status, ProjectStatus.active);
+  });
 }
 
 final _createdAt = DateTime.utc(2026, 8, 8, 12);

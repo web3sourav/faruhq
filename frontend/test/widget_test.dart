@@ -56,7 +56,7 @@ void main() {
     expect(preferencesService.managerName, 'Annu');
   });
 
-  testWidgets('restores archived projects after an application restart', (
+  testWidgets('restored projects remain active after an application restart', (
     WidgetTester tester,
   ) async {
     final projectRepository = _FakeProjectRepository();
@@ -97,6 +97,23 @@ void main() {
     await tester.tap(find.text('Projects'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Archived'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Launch FaruHQ'), findsOneWidget);
+    await tester.tap(find.text('Restore'));
+    await tester.pumpAndSettle();
+    expect(find.text('Launch FaruHQ'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      FaruHQApp(
+        preferencesService: _FakePreferencesService(),
+        projectRepository: projectRepository,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Projects'));
     await tester.pumpAndSettle();
 
     expect(find.text('Launch FaruHQ'), findsOneWidget);

@@ -42,6 +42,26 @@ class ProjectsController extends ChangeNotifier {
   }
 
   Future<void> archiveProject(String projectId) async {
+    await _changeProjectStatus(
+      projectId,
+      from: ProjectStatus.active,
+      to: ProjectStatus.archived,
+    );
+  }
+
+  Future<void> restoreProject(String projectId) async {
+    await _changeProjectStatus(
+      projectId,
+      from: ProjectStatus.archived,
+      to: ProjectStatus.active,
+    );
+  }
+
+  Future<void> _changeProjectStatus(
+    String projectId, {
+    required ProjectStatus from,
+    required ProjectStatus to,
+  }) async {
     final projectIndex = _projects.indexWhere(
       (project) => project.id == projectId,
     );
@@ -50,7 +70,7 @@ class ProjectsController extends ChangeNotifier {
     }
 
     final project = _projects[projectIndex];
-    if (project.status != ProjectStatus.active) {
+    if (project.status != from) {
       return;
     }
 
@@ -58,7 +78,7 @@ class ProjectsController extends ChangeNotifier {
       id: project.id,
       name: project.name,
       description: project.description,
-      status: ProjectStatus.archived,
+      status: to,
       createdAt: project.createdAt,
     );
     await _repository.saveProjects(_projects);

@@ -5,6 +5,7 @@ import 'domain/project.dart';
 typedef CreateProjectCallback =
     Future<void> Function({required String name, required String description});
 typedef ArchiveProjectCallback = Future<void> Function(String projectId);
+typedef RestoreProjectCallback = Future<void> Function(String projectId);
 
 enum _ProjectFilter { active, archived }
 
@@ -14,6 +15,7 @@ class ProjectsDashboard extends StatefulWidget {
     required this.isLoading,
     required this.onCreateProject,
     required this.onArchiveProject,
+    required this.onRestoreProject,
     super.key,
   });
 
@@ -21,6 +23,7 @@ class ProjectsDashboard extends StatefulWidget {
   final bool isLoading;
   final CreateProjectCallback onCreateProject;
   final ArchiveProjectCallback onArchiveProject;
+  final RestoreProjectCallback onRestoreProject;
 
   @override
   State<ProjectsDashboard> createState() => _ProjectsDashboardState();
@@ -128,6 +131,9 @@ class _ProjectsDashboardState extends State<ProjectsDashboard> {
                       project: project,
                       onArchive: project.status == ProjectStatus.active
                           ? () => widget.onArchiveProject(project.id)
+                          : null,
+                      onRestore: project.status == ProjectStatus.archived
+                          ? () => widget.onRestoreProject(project.id)
                           : null,
                     ),
                   ),
@@ -290,10 +296,15 @@ class _EmptyProjects extends StatelessWidget {
 }
 
 class _ProjectCard extends StatelessWidget {
-  const _ProjectCard({required this.project, required this.onArchive});
+  const _ProjectCard({
+    required this.project,
+    required this.onArchive,
+    required this.onRestore,
+  });
 
   final Project project;
   final VoidCallback? onArchive;
+  final VoidCallback? onRestore;
 
   @override
   Widget build(BuildContext context) {
@@ -351,6 +362,12 @@ class _ProjectCard extends StatelessWidget {
                   onPressed: onArchive,
                   icon: const Icon(Icons.archive_outlined),
                   label: const Text('Archive'),
+                ),
+              if (onRestore != null)
+                TextButton.icon(
+                  onPressed: onRestore,
+                  icon: const Icon(Icons.restore),
+                  label: const Text('Restore'),
                 ),
             ],
           ),
