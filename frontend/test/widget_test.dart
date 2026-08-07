@@ -3,8 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:frontend/app/app.dart';
 import 'package:frontend/core/services/preferences_service.dart';
-import 'package:frontend/features/projects/data/project_repository.dart';
+import 'package:frontend/core/storage/key_value_store.dart';
 import 'package:frontend/features/projects/domain/project.dart';
+import 'package:frontend/features/projects/domain/project_repository.dart';
 
 void main() {
   testWidgets('FaruHQ application renders', (WidgetTester tester) async {
@@ -98,7 +99,8 @@ void main() {
 }
 
 class _FakePreferencesService extends PreferencesService {
-  _FakePreferencesService({this.managerName});
+  _FakePreferencesService({this.managerName})
+    : super(keyValueStore: _NoopKeyValueStore());
 
   String? managerName;
 
@@ -109,6 +111,14 @@ class _FakePreferencesService extends PreferencesService {
   Future<void> saveManagerName(String managerName) async {
     this.managerName = managerName;
   }
+}
+
+class _NoopKeyValueStore extends KeyValueStore {
+  @override
+  Future<String?> readString(String key) async => null;
+
+  @override
+  Future<void> writeString(String key, String value) async {}
 }
 
 class _FakeProjectRepository extends ProjectRepository {

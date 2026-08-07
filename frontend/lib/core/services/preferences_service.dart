@@ -1,23 +1,17 @@
-import 'package:shared_preferences/shared_preferences.dart';
+import '../storage/key_value_store.dart';
 
 class PreferencesService {
-  const PreferencesService();
+  const PreferencesService({required this.keyValueStore});
 
   static const _managerNameKey = 'manager_name';
 
+  final KeyValueStore keyValueStore;
+
   Future<String?> loadManagerName() {
-    return loadString(_managerNameKey);
+    return keyValueStore.readString(_managerNameKey);
   }
 
   Future<void> saveManagerName(String managerName) {
-    return saveString(_managerNameKey, managerName);
-  }
-
-  Future<String?> loadString(String key) {
-    return SharedPreferencesAsync().getString(key);
-  }
-
-  Future<void> saveString(String key, String value) {
-    return SharedPreferencesAsync().setString(key, value);
+    return keyValueStore.writeString(_managerNameKey, managerName);
   }
 }

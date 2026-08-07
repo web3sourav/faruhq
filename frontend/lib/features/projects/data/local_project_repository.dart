@@ -1,36 +1,35 @@
 import 'dart:convert';
 
-import '../../../core/services/preferences_service.dart';
+import '../../../core/storage/key_value_store.dart';
 import '../domain/project.dart';
-import 'project_repository.dart';
+import '../domain/project_repository.dart';
+import 'project_json_mapper.dart';
 
 class LocalProjectRepository extends ProjectRepository {
-  const LocalProjectRepository({
-    this.preferencesService = const PreferencesService(),
-  });
+  const LocalProjectRepository({required this.keyValueStore});
 
   static const _projectsKey = 'projects';
 
-  final PreferencesService preferencesService;
+  final KeyValueStore keyValueStore;
 
   @override
   Future<List<Project>> loadProjects() async {
-    final storedProjects = await preferencesService.loadString(_projectsKey);
+    final storedProjects = await keyValueStore.readString(_projectsKey);
     if (storedProjects == null) {
       return [];
     }
 
     final decodedProjects = jsonDecode(storedProjects) as List<dynamic>;
     return decodedProjects
-        .map((json) => Project.fromJson(json as Map<String, dynamic>))
+        .map((json) => ProjectJsonMapper.fromJson(json as Map<String, dynamic>))
         .toList();
   }
 
   @override
   Future<void> saveProjects(List<Project> projects) {
     final encodedProjects = jsonEncode(
-      projects.map((project) => project.toJson()).toList(),
+      projects.map(ProjectJsonMapper.toJson).toList(),
     );
-    return preferencesService.saveString(_projectsKey, encodedProjects);
+    return keyValueStore.writeString(_projectsKey, encodedProjects);
   }
 }

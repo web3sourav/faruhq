@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:frontend/core/services/preferences_service.dart';
+import 'package:frontend/core/storage/key_value_store.dart';
 import 'package:frontend/features/projects/data/local_project_repository.dart';
+import 'package:frontend/features/projects/data/project_json_mapper.dart';
 import 'package:frontend/features/projects/domain/project.dart';
 
 void main() {
@@ -14,7 +15,16 @@ void main() {
   );
 
   test('Project serializes and deserializes all fields', () {
-    final restoredProject = Project.fromJson(project.toJson());
+    final json = ProjectJsonMapper.toJson(project);
+    final restoredProject = ProjectJsonMapper.fromJson(json);
+
+    expect(json, {
+      'id': 'project-1',
+      'name': 'Launch FaruHQ',
+      'description': 'Prepare the first release.',
+      'status': 'active',
+      'createdAt': _createdAt.toIso8601String(),
+    });
 
     expect(restoredProject.id, project.id);
     expect(restoredProject.name, project.name);
@@ -24,8 +34,8 @@ void main() {
   });
 
   test('LocalProjectRepository restores saved projects', () async {
-    final preferences = _MemoryPreferencesService();
-    final repository = LocalProjectRepository(preferencesService: preferences);
+    final keyValueStore = _MemoryKeyValueStore();
+    final repository = LocalProjectRepository(keyValueStore: keyValueStore);
 
     await repository.saveProjects([project]);
     final restoredProjects = await repository.loadProjects();
@@ -39,14 +49,14 @@ void main() {
 
 final _createdAt = DateTime.utc(2026, 8, 8, 12);
 
-class _MemoryPreferencesService extends PreferencesService {
+class _MemoryKeyValueStore extends KeyValueStore {
   final Map<String, String> _values = {};
 
   @override
-  Future<String?> loadString(String key) async => _values[key];
+  Future<String?> readString(String key) async => _values[key];
 
   @override
-  Future<void> saveString(String key, String value) async {
+  Future<void> writeString(String key, String value) async {
     _values[key] = value;
   }
 }

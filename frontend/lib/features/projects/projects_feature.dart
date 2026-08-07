@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'data/project_repository.dart';
+import 'domain/project_repository.dart';
 import 'projects_controller.dart';
 import 'projects_dashboard.dart';
 

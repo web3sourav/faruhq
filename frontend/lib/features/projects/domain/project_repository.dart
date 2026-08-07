@@ -1,4 +1,4 @@
-import '../domain/project.dart';
+import 'project.dart';
 
 abstract class ProjectRepository {
   const ProjectRepository();

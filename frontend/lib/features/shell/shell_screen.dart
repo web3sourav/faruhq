@@ -1,11 +1,7 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
-import '../../core/services/preferences_service.dart';
 import '../home/home_dashboard.dart';
-import '../projects/data/local_project_repository.dart';
-import '../projects/data/project_repository.dart';
+import '../projects/domain/project_repository.dart';
 import '../projects/projects_feature.dart';
 import '../settings/settings_dashboard.dart';
 import '../workspace/workspace_dashboard.dart';
@@ -15,12 +11,14 @@ import 'top_bar.dart';
 
 class ShellScreen extends StatefulWidget {
   const ShellScreen({
-    this.preferencesService = const PreferencesService(),
-    this.projectRepository = const LocalProjectRepository(),
+    required this.managerName,
+    required this.onManagerNameChanged,
+    required this.projectRepository,
     super.key,
   });
 
-  final PreferencesService preferencesService;
+  final String managerName;
+  final ValueChanged<String> onManagerNameChanged;
   final ProjectRepository projectRepository;
 
   @override
@@ -29,25 +27,6 @@ class ShellScreen extends StatefulWidget {
 
 class _ShellScreenState extends State<ShellScreen> {
   SidebarItem _selectedItem = SidebarItem.home;
-  String _managerName = 'Faru';
-  bool _managerNameWasEdited = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadManagerName();
-  }
-
-  Future<void> _loadManagerName() async {
-    final savedManagerName = await widget.preferencesService.loadManagerName();
-    if (!mounted || _managerNameWasEdited || savedManagerName == null) {
-      return;
-    }
-
-    setState(() {
-      _managerName = savedManagerName;
-    });
-  }
 
   bool get _showsBottomConsole =>
       _selectedItem == SidebarItem.home ||
@@ -59,28 +38,20 @@ class _ShellScreenState extends State<ShellScreen> {
     });
   }
 
-  void _updateManagerName(String name) {
-    setState(() {
-      _managerName = name;
-      _managerNameWasEdited = true;
-    });
-    unawaited(widget.preferencesService.saveManagerName(name));
-  }
-
   Widget _buildContent() {
     return IndexedStack(
       index: _selectedItem.index,
       children: [
         HomeDashboard(
-          managerName: _managerName,
+          managerName: widget.managerName,
           onOpenWorkspace: () => _selectItem(SidebarItem.workspace),
           onViewProjects: () => _selectItem(SidebarItem.projects),
         ),
-        WorkspaceDashboard(managerName: _managerName),
+        WorkspaceDashboard(managerName: widget.managerName),
         ProjectsFeature(repository: widget.projectRepository),
         SettingsDashboard(
-          managerName: _managerName,
-          onManagerNameChanged: _updateManagerName,
+          managerName: widget.managerName,
+          onManagerNameChanged: widget.onManagerNameChanged,
         ),
       ],
     );
@@ -99,7 +70,7 @@ class _ShellScreenState extends State<ShellScreen> {
                 const TopBar(),
                 Expanded(child: _buildContent()),
                 if (_showsBottomConsole)
-                  BottomConsole(managerName: _managerName),
+                  BottomConsole(managerName: widget.managerName),
               ],
             ),
           ),

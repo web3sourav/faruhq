@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
-import 'data/project_repository.dart';
 import 'domain/project.dart';
+import 'domain/project_repository.dart';
 
 class ProjectsController extends ChangeNotifier {
   ProjectsController(this._repository);
