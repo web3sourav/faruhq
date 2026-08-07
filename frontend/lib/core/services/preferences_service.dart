@@ -6,10 +6,18 @@ class PreferencesService {
   static const _managerNameKey = 'manager_name';
 
   Future<String?> loadManagerName() {
-    return SharedPreferencesAsync().getString(_managerNameKey);
+    return loadString(_managerNameKey);
   }
 
   Future<void> saveManagerName(String managerName) {
-    return SharedPreferencesAsync().setString(_managerNameKey, managerName);
+    return saveString(_managerNameKey, managerName);
+  }
+
+  Future<String?> loadString(String key) {
+    return SharedPreferencesAsync().getString(key);
+  }
+
+  Future<void> saveString(String key, String value) {
+    return SharedPreferencesAsync().setString(key, value);
   }
 }

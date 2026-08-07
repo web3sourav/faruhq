@@ -3,11 +3,16 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:frontend/app/app.dart';
 import 'package:frontend/core/services/preferences_service.dart';
+import 'package:frontend/features/projects/data/project_repository.dart';
+import 'package:frontend/features/projects/domain/project.dart';
 
 void main() {
   testWidgets('FaruHQ application renders', (WidgetTester tester) async {
     await tester.pumpWidget(
-      FaruHQApp(preferencesService: _FakePreferencesService()),
+      FaruHQApp(
+        preferencesService: _FakePreferencesService(),
+        projectRepository: _FakeProjectRepository(),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -21,7 +26,10 @@ void main() {
     final preferencesService = _FakePreferencesService(managerName: 'Annu');
 
     await tester.pumpWidget(
-      FaruHQApp(preferencesService: preferencesService),
+      FaruHQApp(
+        preferencesService: preferencesService,
+        projectRepository: _FakeProjectRepository(),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -33,7 +41,10 @@ void main() {
     final preferencesService = _FakePreferencesService();
 
     await tester.pumpWidget(
-      FaruHQApp(preferencesService: preferencesService),
+      FaruHQApp(
+        preferencesService: preferencesService,
+        projectRepository: _FakeProjectRepository(),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Settings'));
@@ -42,6 +53,47 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(preferencesService.managerName, 'Annu');
+  });
+
+  testWidgets('restores projects after an application restart', (
+    WidgetTester tester,
+  ) async {
+    final projectRepository = _FakeProjectRepository();
+
+    await tester.pumpWidget(
+      FaruHQApp(
+        preferencesService: _FakePreferencesService(),
+        projectRepository: projectRepository,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Projects'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Create Project'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'Launch FaruHQ');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'Prepare the first release.',
+    );
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Create'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Launch FaruHQ'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      FaruHQApp(
+        preferencesService: _FakePreferencesService(),
+        projectRepository: projectRepository,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Projects'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Launch FaruHQ'), findsOneWidget);
   });
 }
 
@@ -56,5 +108,19 @@ class _FakePreferencesService extends PreferencesService {
   @override
   Future<void> saveManagerName(String managerName) async {
     this.managerName = managerName;
+  }
+}
+
+class _FakeProjectRepository extends ProjectRepository {
+  final List<Project> _projects = [];
+
+  @override
+  Future<List<Project>> loadProjects() async => List.of(_projects);
+
+  @override
+  Future<void> saveProjects(List<Project> projects) async {
+    _projects
+      ..clear()
+      ..addAll(projects);
   }
 }

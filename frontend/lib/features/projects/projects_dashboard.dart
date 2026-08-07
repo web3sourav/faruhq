@@ -1,28 +1,33 @@
 import 'package:flutter/material.dart';
 
-class ProjectsDashboard extends StatefulWidget {
-  const ProjectsDashboard({super.key});
+import 'domain/project.dart';
 
-  @override
-  State<ProjectsDashboard> createState() => _ProjectsDashboardState();
-}
+typedef CreateProjectCallback =
+    Future<void> Function({required String name, required String description});
 
-class _ProjectsDashboardState extends State<ProjectsDashboard> {
-  final List<_Project> _projects = [];
+class ProjectsDashboard extends StatelessWidget {
+  const ProjectsDashboard({
+    required this.projects,
+    required this.isLoading,
+    required this.onCreateProject,
+    super.key,
+  });
 
-  Future<void> _createProject() async {
-    final project = await showDialog<_Project>(
+  final List<Project> projects;
+  final bool isLoading;
+  final CreateProjectCallback onCreateProject;
+
+  Future<void> _createProject(BuildContext context) async {
+    final project = await showDialog<_ProjectDraft>(
       context: context,
       builder: (context) => const _CreateProjectDialog(),
     );
 
-    if (project == null || !mounted) {
+    if (project == null) {
       return;
     }
 
-    setState(() {
-      _projects.add(project);
-    });
+    await onCreateProject(name: project.name, description: project.description);
   }
 
   @override
@@ -44,30 +49,29 @@ class _ProjectsDashboardState extends State<ProjectsDashboard> {
               style: TextStyle(color: Colors.white70),
             ),
             const SizedBox(height: 20),
-            _ProjectSummary(totalProjects: _projects.length),
+            _ProjectSummary(projects: projects),
             const SizedBox(height: 24),
-            if (_projects.isEmpty)
-              _EmptyProjects(onCreateProject: _createProject)
+            if (isLoading)
+              const Center(child: CircularProgressIndicator())
+            else if (projects.isEmpty)
+              _EmptyProjects(onCreateProject: () => _createProject(context))
             else ...[
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text(
                     'Active Projects',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                   ),
                   ElevatedButton.icon(
-                    onPressed: _createProject,
+                    onPressed: () => _createProject(context),
                     icon: const Icon(Icons.add),
                     label: const Text('Create Project'),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
-              ..._projects.map(
+              ...projects.map(
                 (project) => Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: _ProjectCard(project: project),
@@ -82,21 +86,32 @@ class _ProjectsDashboardState extends State<ProjectsDashboard> {
 }
 
 class _ProjectSummary extends StatelessWidget {
-  const _ProjectSummary({required this.totalProjects});
+  const _ProjectSummary({required this.projects});
 
-  final int totalProjects;
+  final List<Project> projects;
 
   @override
   Widget build(BuildContext context) {
+    final activeProjects = projects
+        .where((project) => project.status == ProjectStatus.active)
+        .length;
+    final completedProjects = projects
+        .where((project) => project.status == ProjectStatus.completed)
+        .length;
+
     return Row(
       children: [
         Expanded(
-          child: _SummaryCard(label: 'Total Projects', value: totalProjects),
+          child: _SummaryCard(label: 'Total Projects', value: projects.length),
         ),
         const SizedBox(width: 12),
-        Expanded(child: _SummaryCard(label: 'Active', value: totalProjects)),
+        Expanded(
+          child: _SummaryCard(label: 'Active', value: activeProjects),
+        ),
         const SizedBox(width: 12),
-        const Expanded(child: _SummaryCard(label: 'Completed', value: 0)),
+        Expanded(
+          child: _SummaryCard(label: 'Completed', value: completedProjects),
+        ),
       ],
     );
   }
@@ -179,7 +194,7 @@ class _EmptyProjects extends StatelessWidget {
 class _ProjectCard extends StatelessWidget {
   const _ProjectCard({required this.project});
 
-  final _Project project;
+  final Project project;
 
   @override
   Widget build(BuildContext context) {
@@ -217,7 +232,14 @@ class _ProjectCard extends StatelessWidget {
               ],
             ),
           ),
-          const Text('Active', style: TextStyle(color: Colors.greenAccent)),
+          Text(
+            project.status == ProjectStatus.active ? 'Active' : 'Completed',
+            style: TextStyle(
+              color: project.status == ProjectStatus.active
+                  ? Colors.greenAccent
+                  : Colors.white54,
+            ),
+          ),
         ],
       ),
     );
@@ -242,7 +264,7 @@ class _CreateProjectDialogState extends State<_CreateProjectDialog> {
     }
 
     Navigator.of(context).pop(
-      _Project(
+      _ProjectDraft(
         name: _nameController.text.trim(),
         description: _descriptionController.text.trim(),
       ),
@@ -299,8 +321,8 @@ class _CreateProjectDialogState extends State<_CreateProjectDialog> {
   }
 }
 
-class _Project {
-  const _Project({required this.name, required this.description});
+class _ProjectDraft {
+  const _ProjectDraft({required this.name, required this.description});
 
   final String name;
   final String description;

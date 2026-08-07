@@ -1,0 +1,43 @@
+import 'package:flutter/foundation.dart';
+
+import 'data/project_repository.dart';
+import 'domain/project.dart';
+
+class ProjectsController extends ChangeNotifier {
+  ProjectsController(this._repository);
+
+  final ProjectRepository _repository;
+  final List<Project> _projects = [];
+
+  bool _isLoading = true;
+
+  List<Project> get projects => List.unmodifiable(_projects);
+  bool get isLoading => _isLoading;
+
+  Future<void> loadProjects() async {
+    final projects = await _repository.loadProjects();
+    _projects
+      ..clear()
+      ..addAll(projects);
+    _isLoading = false;
+    notifyListeners();
+  }
+
+  Future<void> createProject({
+    required String name,
+    required String description,
+  }) async {
+    final createdAt = DateTime.now();
+    _projects.add(
+      Project(
+        id: createdAt.microsecondsSinceEpoch.toString(),
+        name: name,
+        description: description,
+        status: ProjectStatus.active,
+        createdAt: createdAt,
+      ),
+    );
+    await _repository.saveProjects(_projects);
+    notifyListeners();
+  }
+}
