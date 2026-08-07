@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../home/home_dashboard.dart';
 import 'bottom_console.dart';
 import 'sidebar.dart';
 import 'top_bar.dart';
@@ -19,6 +20,23 @@ class _ShellScreenState extends State<ShellScreen> {
       _selectedItem == SidebarItem.home ||
       _selectedItem == SidebarItem.workspace;
 
+  void _selectItem(SidebarItem item) {
+    setState(() {
+      _selectedItem = item;
+    });
+  }
+
+  Widget _buildContent() {
+    if (_selectedItem == SidebarItem.home) {
+      return HomeDashboard(
+        onOpenWorkspace: () => _selectItem(SidebarItem.workspace),
+        onViewProjects: () => _selectItem(SidebarItem.projects),
+      );
+    }
+
+    return Workspace(title: _selectedItem.label);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -27,17 +45,13 @@ class _ShellScreenState extends State<ShellScreen> {
         children: [
           Sidebar(
             selectedItem: _selectedItem,
-            onItemSelected: (item) {
-              setState(() {
-                _selectedItem = item;
-              });
-            },
+            onItemSelected: _selectItem,
           ),
           Expanded(
             child: Column(
               children: [
                 const TopBar(),
-                Expanded(child: Workspace(title: _selectedItem.label)),
+                Expanded(child: _buildContent()),
                 if (_showsBottomConsole) const BottomConsole(),
               ],
             ),
