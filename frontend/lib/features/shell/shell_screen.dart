@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../home/home_dashboard.dart';
+import '../projects/projects_dashboard.dart';
 import '../workspace/workspace_dashboard.dart';
 import 'bottom_console.dart';
 import 'sidebar.dart';
@@ -28,18 +29,18 @@ class _ShellScreenState extends State<ShellScreen> {
   }
 
   Widget _buildContent() {
-    if (_selectedItem == SidebarItem.home) {
-      return HomeDashboard(
-        onOpenWorkspace: () => _selectItem(SidebarItem.workspace),
-        onViewProjects: () => _selectItem(SidebarItem.projects),
-      );
-    }
-
-    if (_selectedItem == SidebarItem.workspace) {
-      return const WorkspaceDashboard();
-    }
-
-    return Workspace(title: _selectedItem.label);
+    return IndexedStack(
+      index: _selectedItem.index,
+      children: [
+        HomeDashboard(
+          onOpenWorkspace: () => _selectItem(SidebarItem.workspace),
+          onViewProjects: () => _selectItem(SidebarItem.projects),
+        ),
+        const WorkspaceDashboard(),
+        const ProjectsDashboard(),
+        const Workspace(title: 'Settings'),
+      ],
+    );
   }
 
   @override
