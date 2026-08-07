@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../../core/services/preferences_service.dart';
 import '../home/home_dashboard.dart';
 import '../projects/projects_dashboard.dart';
 import '../settings/settings_dashboard.dart';
@@ -9,7 +12,12 @@ import 'sidebar.dart';
 import 'top_bar.dart';
 
 class ShellScreen extends StatefulWidget {
-  const ShellScreen({super.key});
+  const ShellScreen({
+    this.preferencesService = const PreferencesService(),
+    super.key,
+  });
+
+  final PreferencesService preferencesService;
 
   @override
   State<ShellScreen> createState() => _ShellScreenState();
@@ -18,6 +26,24 @@ class ShellScreen extends StatefulWidget {
 class _ShellScreenState extends State<ShellScreen> {
   SidebarItem _selectedItem = SidebarItem.home;
   String _managerName = 'Faru';
+  bool _managerNameWasEdited = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadManagerName();
+  }
+
+  Future<void> _loadManagerName() async {
+    final savedManagerName = await widget.preferencesService.loadManagerName();
+    if (!mounted || _managerNameWasEdited || savedManagerName == null) {
+      return;
+    }
+
+    setState(() {
+      _managerName = savedManagerName;
+    });
+  }
 
   bool get _showsBottomConsole =>
       _selectedItem == SidebarItem.home ||
@@ -32,7 +58,9 @@ class _ShellScreenState extends State<ShellScreen> {
   void _updateManagerName(String name) {
     setState(() {
       _managerName = name;
+      _managerNameWasEdited = true;
     });
+    unawaited(widget.preferencesService.saveManagerName(name));
   }
 
   Widget _buildContent() {
