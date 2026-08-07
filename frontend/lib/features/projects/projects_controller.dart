@@ -40,4 +40,28 @@ class ProjectsController extends ChangeNotifier {
     await _repository.saveProjects(_projects);
     notifyListeners();
   }
+
+  Future<void> archiveProject(String projectId) async {
+    final projectIndex = _projects.indexWhere(
+      (project) => project.id == projectId,
+    );
+    if (projectIndex == -1) {
+      return;
+    }
+
+    final project = _projects[projectIndex];
+    if (project.status != ProjectStatus.active) {
+      return;
+    }
+
+    _projects[projectIndex] = Project(
+      id: project.id,
+      name: project.name,
+      description: project.description,
+      status: ProjectStatus.archived,
+      createdAt: project.createdAt,
+    );
+    await _repository.saveProjects(_projects);
+    notifyListeners();
+  }
 }

@@ -1,4 +1,4 @@
-enum ProjectStatus { active, completed }
+enum ProjectStatus { active, completed, archived }
 
 class Project {
   const Project({

@@ -4,18 +4,30 @@ import 'domain/project.dart';
 
 typedef CreateProjectCallback =
     Future<void> Function({required String name, required String description});
+typedef ArchiveProjectCallback = Future<void> Function(String projectId);
 
-class ProjectsDashboard extends StatelessWidget {
+enum _ProjectFilter { active, archived }
+
+class ProjectsDashboard extends StatefulWidget {
   const ProjectsDashboard({
     required this.projects,
     required this.isLoading,
     required this.onCreateProject,
+    required this.onArchiveProject,
     super.key,
   });
 
   final List<Project> projects;
   final bool isLoading;
   final CreateProjectCallback onCreateProject;
+  final ArchiveProjectCallback onArchiveProject;
+
+  @override
+  State<ProjectsDashboard> createState() => _ProjectsDashboardState();
+}
+
+class _ProjectsDashboardState extends State<ProjectsDashboard> {
+  _ProjectFilter _filter = _ProjectFilter.active;
 
   Future<void> _createProject(BuildContext context) async {
     final project = await showDialog<_ProjectDraft>(
@@ -27,11 +39,21 @@ class ProjectsDashboard extends StatelessWidget {
       return;
     }
 
-    await onCreateProject(name: project.name, description: project.description);
+    await widget.onCreateProject(
+      name: project.name,
+      description: project.description,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final visibleProjects = widget.projects.where((project) {
+      return switch (_filter) {
+        _ProjectFilter.active => project.status == ProjectStatus.active,
+        _ProjectFilter.archived => project.status == ProjectStatus.archived,
+      };
+    }).toList();
+
     return ColoredBox(
       color: const Color(0xFF111111),
       child: SingleChildScrollView(
@@ -49,34 +71,67 @@ class ProjectsDashboard extends StatelessWidget {
               style: TextStyle(color: Colors.white70),
             ),
             const SizedBox(height: 20),
-            _ProjectSummary(projects: projects),
+            _ProjectSummary(projects: widget.projects),
             const SizedBox(height: 24),
-            if (isLoading)
+            if (widget.isLoading)
               const Center(child: CircularProgressIndicator())
-            else if (projects.isEmpty)
+            else if (widget.projects.isEmpty)
               _EmptyProjects(onCreateProject: () => _createProject(context))
             else ...[
+              SegmentedButton<_ProjectFilter>(
+                segments: const [
+                  ButtonSegment(
+                    value: _ProjectFilter.active,
+                    label: Text('Active'),
+                  ),
+                  ButtonSegment(
+                    value: _ProjectFilter.archived,
+                    label: Text('Archived'),
+                  ),
+                ],
+                selected: {_filter},
+                onSelectionChanged: (selection) {
+                  setState(() {
+                    _filter = selection.single;
+                  });
+                },
+              ),
+              const SizedBox(height: 16),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Active Projects',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                  Text(
+                    _filter == _ProjectFilter.active
+                        ? 'Active Projects'
+                        : 'Archived Projects',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                  ElevatedButton.icon(
-                    onPressed: () => _createProject(context),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Create Project'),
-                  ),
+                  if (_filter == _ProjectFilter.active)
+                    ElevatedButton.icon(
+                      onPressed: () => _createProject(context),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Create Project'),
+                    ),
                 ],
               ),
               const SizedBox(height: 12),
-              ...projects.map(
-                (project) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: _ProjectCard(project: project),
+              if (visibleProjects.isEmpty)
+                _FilteredEmptyState(filter: _filter)
+              else
+                ...visibleProjects.map(
+                  (project) => Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _ProjectCard(
+                      project: project,
+                      onArchive: project.status == ProjectStatus.active
+                          ? () => widget.onArchiveProject(project.id)
+                          : null,
+                    ),
+                  ),
                 ),
-              ),
             ],
           ],
         ),
@@ -102,15 +157,27 @@ class _ProjectSummary extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: _SummaryCard(label: 'Total Projects', value: projects.length),
+          child: _SummaryCard(
+            label: 'Total Projects',
+            value: projects.length,
+            valueKey: const Key('projects-total-count'),
+          ),
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: _SummaryCard(label: 'Active', value: activeProjects),
+          child: _SummaryCard(
+            label: 'Active',
+            value: activeProjects,
+            valueKey: const Key('projects-active-count'),
+          ),
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: _SummaryCard(label: 'Completed', value: completedProjects),
+          child: _SummaryCard(
+            label: 'Completed',
+            value: completedProjects,
+            valueKey: const Key('projects-completed-count'),
+          ),
         ),
       ],
     );
@@ -118,10 +185,15 @@ class _ProjectSummary extends StatelessWidget {
 }
 
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.label, required this.value});
+  const _SummaryCard({
+    required this.label,
+    required this.value,
+    required this.valueKey,
+  });
 
   final String label;
   final int value;
+  final Key valueKey;
 
   @override
   Widget build(BuildContext context) {
@@ -139,9 +211,35 @@ class _SummaryCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             '$value',
+            key: valueKey,
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _FilteredEmptyState extends StatelessWidget {
+  const _FilteredEmptyState({required this.filter});
+
+  final _ProjectFilter filter;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: const Color(0xFF181818),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        filter == _ProjectFilter.active
+            ? 'No active projects'
+            : 'No archived projects',
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Colors.white70),
       ),
     );
   }
@@ -192,9 +290,10 @@ class _EmptyProjects extends StatelessWidget {
 }
 
 class _ProjectCard extends StatelessWidget {
-  const _ProjectCard({required this.project});
+  const _ProjectCard({required this.project, required this.onArchive});
 
   final Project project;
+  final VoidCallback? onArchive;
 
   @override
   Widget build(BuildContext context) {
@@ -232,13 +331,28 @@ class _ProjectCard extends StatelessWidget {
               ],
             ),
           ),
-          Text(
-            project.status == ProjectStatus.active ? 'Active' : 'Completed',
-            style: TextStyle(
-              color: project.status == ProjectStatus.active
-                  ? Colors.greenAccent
-                  : Colors.white54,
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                switch (project.status) {
+                  ProjectStatus.active => 'Active',
+                  ProjectStatus.completed => 'Completed',
+                  ProjectStatus.archived => 'Archived',
+                },
+                style: TextStyle(
+                  color: project.status == ProjectStatus.active
+                      ? Colors.greenAccent
+                      : Colors.white54,
+                ),
+              ),
+              if (onArchive != null)
+                TextButton.icon(
+                  onPressed: onArchive,
+                  icon: const Icon(Icons.archive_outlined),
+                  label: const Text('Archive'),
+                ),
+            ],
           ),
         ],
       ),
